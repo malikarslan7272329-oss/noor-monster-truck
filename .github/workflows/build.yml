@@ -1,0 +1,27 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o Noor-Monster-Truck-GitHub.zip -d p
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.13' }
+      - env:
+          KEY_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEY_B64" ]; then
+            echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            export KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          fi
+          gradle -p p assembleDebug bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noor-monster-truck
+          path: |
+            p/app/build/outputs/apk/debug/*.apk
+            p/app/build/outputs/bundle/release/*.aab
